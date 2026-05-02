@@ -73,7 +73,9 @@ export function MarkdownEditor({ content, onChange }: MarkdownEditorProps) {
     }
   }, [content]);
 
-  return <div ref={editorRef} className="flex-1 overflow-auto" />;
+  return (
+    <div ref={editorRef} className="h-full w-full overflow-hidden" style={{ minHeight: 0, height: '100%' }} />
+  );
 }
 
 interface MarkdownPreviewProps {

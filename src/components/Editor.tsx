@@ -50,11 +50,11 @@ export function Editor() {
         <TagManager noteId={selectedNote.id} />
       </div>
 
-      <div className="flex-1 flex overflow-hidden">
-        <div className="flex-1 border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900">
+      <div className="flex-1 flex overflow-hidden" style={{ minHeight: 0 }}>
+        <div className="flex-1 border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 overflow-hidden">
           <MarkdownEditor content={localContent} onChange={handleChange} />
         </div>
-        <div className="flex-1 bg-gray-50/50 dark:bg-gray-800/50">
+        <div className="flex-1 bg-gray-50/50 dark:bg-gray-800/50 overflow-hidden">
           <MarkdownPreview content={localContent} />
         </div>
       </div>
