@@ -22,6 +22,16 @@ interface AppState {
   getAIConfig: () => Promise<AIConfig | null>;
 }
 
+// Helper to upsert config record (used internally by setTheme/setAIConfig)
+async function upsertConfig(updates: { theme?: 'light' | 'dark'; aiConfig?: AIConfig }) {
+  const existing = await db.config.get('main');
+  if (existing) {
+    await db.config.update('main', updates);
+  } else {
+    await db.config.add({ id: 'main', apiKey: '', endpoint: '', theme: 'light', ...updates });
+  }
+}
+
 export const useStore = create<AppState>((set, get) => ({
   folders: [],
   notes: [],
@@ -101,22 +111,12 @@ export const useStore = create<AppState>((set, get) => ({
   selectNote: (id) => set({ selectedNoteId: id }),
 
   setTheme: async (theme) => {
-    const existing = await db.config.get('main');
-    if (existing) {
-      await db.config.update('main', { theme });
-    } else {
-      await db.config.add({ id: 'main', apiKey: '', endpoint: '', theme });
-    }
+    await upsertConfig({ theme });
     set({ theme });
   },
 
   setAIConfig: async (aiConfig) => {
-    const existing = await db.config.get('main');
-    if (existing) {
-      await db.config.update('main', { aiConfig });
-    } else {
-      await db.config.add({ id: 'main', apiKey: '', endpoint: '', theme: 'light', aiConfig });
-    }
+    await upsertConfig({ aiConfig });
   },
 
   getAIConfig: async () => {

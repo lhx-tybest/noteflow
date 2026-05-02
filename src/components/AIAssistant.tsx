@@ -14,13 +14,8 @@ export function AIAssistant() {
   const [showSettings, setShowSettings] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  const saveSettings = async () => {
-    await updateConfig({
-      apiKey: config.apiKey,
-      endpoint: config.endpoint,
-      model: config.model,
-      enabledModes: config.enabledModes,
-    });
+  const saveSettings = () => {
+    // Config is already persisted via onChange handlers
     setShowSettings(false);
   };
 
@@ -74,7 +69,9 @@ export function AIAssistant() {
                 result += data.choices[0].delta.content;
                 setResponse(result);
               }
-            } catch {}
+            } catch (e) {
+              console.error('Failed to parse stream data:', e);
+            }
           }
         }
       }
