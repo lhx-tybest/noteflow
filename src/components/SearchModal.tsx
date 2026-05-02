@@ -1,6 +1,7 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { useSearch } from '../hooks/useSearch';
 import { useStore } from '../store';
+import { debounce } from '../utils/debounce';
 
 interface SearchModalProps {
   onClose: () => void;
@@ -12,6 +13,11 @@ export function SearchModal({ onClose }: SearchModalProps) {
   const { selectNote } = useStore();
   const inputRef = useRef<HTMLInputElement>(null);
   const modalRef = useRef<HTMLDivElement>(null);
+
+  const debouncedSetQuery = useMemo(
+    () => debounce((q: string) => setQuery(q), 300),
+    []
+  );
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -56,7 +62,7 @@ export function SearchModal({ onClose }: SearchModalProps) {
             ref={inputRef}
             type="text"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={e => debouncedSetQuery(e.target.value)}
             placeholder="搜索笔记标题或内容..."
             className="w-full px-4 py-2 text-lg bg-gray-100 dark:bg-gray-700 border-none rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-800 dark:text-gray-200 placeholder-gray-500"
           />
