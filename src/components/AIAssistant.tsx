@@ -1,36 +1,31 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
 import { useStore } from '../store';
+import { useAIConfig } from '../hooks/useAIConfig';
 import { BotIcon, SettingsIcon, XIcon, SendIcon, Loader2 } from 'lucide-react';
 
 export function AIAssistant() {
   const { theme } = useStore();
+  const { config, updateConfig, isLoaded } = useAIConfig();
   const [isOpen, setIsOpen] = useState(false);
   const [message, setMessage] = useState('');
   const [response, setResponse] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [mode, setMode] = useState<'continue' | 'summarize' | 'polish'>('continue');
-  const [apiKey, setApiKey] = useState('');
-  const [endpoint, setEndpoint] = useState('');
   const [showSettings, setShowSettings] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  useEffect(() => {
-    const stored = localStorage.getItem('noteflow-ai-config');
-    if (stored) {
-      const config = JSON.parse(stored);
-      setApiKey(config.apiKey || '');
-      setEndpoint(config.endpoint || '');
-    }
-  }, []);
-
-  const saveSettings = () => {
-    const config = { apiKey, endpoint };
-    localStorage.setItem('noteflow-ai-config', JSON.stringify(config));
+  const saveSettings = async () => {
+    await updateConfig({
+      apiKey: config.apiKey,
+      endpoint: config.endpoint,
+      model: config.model,
+      enabledModes: config.enabledModes,
+    });
     setShowSettings(false);
   };
 
   const handleSubmit = async () => {
-    if (!message.trim() || !apiKey) return;
+    if (!message.trim() || !config.apiKey) return;
 
     setIsLoading(true);
     setResponse('');
@@ -42,14 +37,14 @@ export function AIAssistant() {
         ? '你是一个总结助手，用简洁的语言总结用户提供的笔记内容，只返回总结，不要解释。'
         : '你是一个润色助手，优化用户选中内容的表达，只返回润色后的内容，不要解释。';
 
-      const res = await fetch(endpoint || 'https://api.minimax.chat/v1/text/chatcompletion_pro', {
+      const res = await fetch(config.endpoint || 'https://api.minimax.chat/v1/text/chatcompletion_pro', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${apiKey}`,
+          'Authorization': `Bearer ${config.apiKey}`,
         },
         body: JSON.stringify({
-          model: 'MiniMax-Text-01',
+          model: config.model,
           messages: [
             { role: 'system', content: systemPrompt },
             { role: 'user', content: message },
@@ -92,6 +87,8 @@ export function AIAssistant() {
     }
   };
 
+  if (!isLoaded) return null;
+
   return (
     <>
       <button
@@ -133,8 +130,8 @@ export function AIAssistant() {
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">API 地址</label>
                 <input
                   type="text"
-                  value={endpoint}
-                  onChange={(e) => setEndpoint(e.target.value)}
+                  value={config.endpoint}
+                  onChange={(e) => updateConfig({ endpoint: e.target.value })}
                   placeholder="https://api.minimax.chat/v1/text/chatcompletion_pro"
                   className="w-full px-4 py-2.5 text-sm border border-gray-200 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-900 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
                 />
@@ -143,8 +140,8 @@ export function AIAssistant() {
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">API 密钥</label>
                 <input
                   type="password"
-                  value={apiKey}
-                  onChange={(e) => setApiKey(e.target.value)}
+                  value={config.apiKey}
+                  onChange={(e) => updateConfig({ apiKey: e.target.value })}
                   placeholder="输入 API 密钥..."
                   className="w-full px-4 py-2.5 text-sm border border-gray-200 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-900 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
                 />
@@ -206,7 +203,7 @@ export function AIAssistant() {
                 />
                 <button
                   onClick={handleSubmit}
-                  disabled={!message.trim() || !apiKey || isLoading}
+                  disabled={!message.trim() || !config.apiKey || isLoading}
                   className="mt-3 w-full py-2.5 bg-gradient-to-r from-primary to-secondary text-white rounded-xl hover:opacity-90 transition-all disabled:opacity-50 disabled:cursor-not-allowed font-medium flex items-center justify-center gap-2"
                 >
                   {isLoading ? (

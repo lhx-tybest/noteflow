@@ -14,9 +14,18 @@ export interface Note {
   updatedAt: number;
 }
 
+export interface AIConfig {
+  id: string;
+  apiKey: string;
+  endpoint: string;
+  model: string;
+  enabledModes: ('continue' | 'summarize' | 'polish')[];
+}
+
 export interface Config {
   id?: string;
   apiKey: string;
   endpoint: string;
   theme: 'light' | 'dark';
+  aiConfig?: AIConfig;
 }

@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { v4 as uuidv4 } from 'uuid';
 import { db } from '../db';
-import type { Folder, Note } from '../types';
+import type { Folder, Note, AIConfig } from '../types';
 
 interface AppState {
   folders: Folder[];
@@ -18,6 +18,8 @@ interface AppState {
   deleteNote: (id: string) => Promise<void>;
   selectNote: (id: string | null) => void;
   setTheme: (theme: 'light' | 'dark') => void;
+  setAIConfig: (aiConfig: AIConfig) => Promise<void>;
+  getAIConfig: () => Promise<AIConfig | null>;
 }
 
 export const useStore = create<AppState>((set, get) => ({
@@ -106,5 +108,19 @@ export const useStore = create<AppState>((set, get) => ({
       await db.config.add({ id: 'main', apiKey: '', endpoint: '', theme });
     }
     set({ theme });
+  },
+
+  setAIConfig: async (aiConfig) => {
+    const existing = await db.config.get('main');
+    if (existing) {
+      await db.config.update('main', { aiConfig });
+    } else {
+      await db.config.add({ id: 'main', apiKey: '', endpoint: '', theme: 'light', aiConfig });
+    }
+  },
+
+  getAIConfig: async () => {
+    const config = await db.config.get('main');
+    return config?.aiConfig || null;
   },
 }));
