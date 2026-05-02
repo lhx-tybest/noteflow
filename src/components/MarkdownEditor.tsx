@@ -1,4 +1,4 @@
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect, useRef, useMemo } from 'react';
 import { EditorState } from '@codemirror/state';
 import { EditorView, keymap, lineNumbers, highlightActiveLine } from '@codemirror/view';
 import { defaultKeymap } from '@codemirror/commands';
@@ -18,55 +18,57 @@ export function MarkdownEditor({ content, onChange }: MarkdownEditorProps) {
   const viewRef = useRef<EditorView | null>(null);
   const { theme } = useStore();
 
-  const createEditor = useCallback((parent: HTMLElement, text: string) => {
-    const extensions = [
+  // 缓存extensions，避免每次render重新创建
+  const extensions = useMemo(() => {
+    const base = [
       lineNumbers(),
       highlightActiveLine(),
       keymap.of(defaultKeymap),
       markdown(),
+      EditorView.lineWrapping,
       EditorView.updateListener.of((update) => {
         if (update.docChanged) {
           onChange(update.state.doc.toString());
         }
       }),
-      EditorView.lineWrapping,
     ];
-
     if (theme === 'dark') {
-      extensions.push(oneDark);
+      base.push(oneDark);
     }
-
-    return new EditorView({
-      state: EditorState.create({
-        doc: text,
-        extensions,
-      }),
-      parent,
-    });
+    return base;
   }, [theme, onChange]);
 
+  // 初始化Editor - 只在extensions变化时重建
   useEffect(() => {
     if (!editorRef.current) return;
 
-    if (viewRef.current) {
-      viewRef.current.destroy();
-    }
+    const state = EditorState.create({
+      doc: content,
+      extensions,
+    });
 
-    viewRef.current = createEditor(editorRef.current, content);
+    viewRef.current = new EditorView({
+      state,
+      parent: editorRef.current,
+    });
 
     return () => {
       viewRef.current?.destroy();
+      viewRef.current = null;
     };
-  }, [createEditor]);
+  }, [extensions]);
 
+  // 只在外部content变化时更新（不从editor来的变化）
   useEffect(() => {
-    if (viewRef.current && viewRef.current.state.doc.toString() !== content) {
-      viewRef.current.dispatch({
-        changes: {
-          from: 0,
-          to: viewRef.current.state.doc.length,
-          insert: content,
-        },
+    const view = viewRef.current;
+    if (!view) return;
+
+    const currentContent = view.state.doc.toString();
+    // 只有当外部content与当前编辑器内容不同时才更新
+    // 且只在用户没有在编辑器中输入时才更新（通过检查光标位置）
+    if (currentContent !== content && view.state.selection.main.head === 0) {
+      view.dispatch({
+        changes: { from: 0, to: currentContent.length, insert: content },
       });
     }
   }, [content]);
