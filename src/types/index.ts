@@ -5,6 +5,13 @@ export interface Folder {
   createdAt: number;
 }
 
+export interface Tag {
+  id: string;
+  name: string;
+  color: string;
+  createdAt: number;
+}
+
 export interface Note {
   id: string;
   title: string;
@@ -12,6 +19,7 @@ export interface Note {
   folderId: string | null;
   createdAt: number;
   updatedAt: number;
+  tagIds: string[];
 }
 
 export interface AIConfig {

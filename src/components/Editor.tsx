@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useStore } from '../store';
 import { MarkdownEditor, MarkdownPreview } from './MarkdownEditor';
+import { TagManager } from './TagManager';
 import { FileTextIcon } from 'lucide-react';
 
 export function Editor() {
@@ -38,7 +39,7 @@ export function Editor() {
 
   return (
     <div className="flex-1 flex flex-col bg-white dark:bg-gray-900">
-      <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50">
+      <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50 space-y-3">
         <input
           type="text"
           value={selectedNote.title}
@@ -46,6 +47,7 @@ export function Editor() {
           className="w-full text-xl font-semibold bg-transparent border-none focus:outline-none text-gray-800 dark:text-gray-100 placeholder:text-gray-400"
           placeholder="笔记标题..."
         />
+        <TagManager noteId={selectedNote.id} />
       </div>
 
       <div className="flex-1 flex overflow-hidden">

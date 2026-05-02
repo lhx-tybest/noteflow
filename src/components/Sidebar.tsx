@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useStore } from '../store';
 import type { Folder } from '../types';
-import { FolderIcon, FileTextIcon, XIcon, ChevronDownIcon, ChevronRightIcon, PlusIcon } from 'lucide-react';
+import { FolderIcon, FileTextIcon, XIcon, ChevronDownIcon, ChevronRightIcon, PlusIcon, TagIcon } from 'lucide-react';
 
 interface TreeItemProps {
   folder: Folder;
@@ -116,12 +116,23 @@ function TreeItem({ folder, depth }: TreeItemProps) {
 }
 
 export function Sidebar() {
-  const { folders, notes, selectedNoteId, selectNote, createFolder, deleteNote, createNote } = useStore();
+  const { folders, notes, tags, selectedNoteId, selectNote, createFolder, deleteNote, createNote, loadTags } = useStore();
   const [newFolderName, setNewFolderName] = useState('');
   const [showFolderInput, setShowFolderInput] = useState(false);
+  const [selectedTagId, setSelectedTagId] = useState<string | null>(null);
+
+  // Load tags on mount
+  useEffect(() => {
+    loadTags();
+  }, [loadTags]);
 
   const rootFolders = folders.filter((f) => f.parentId === null);
-  const rootNotes = notes.filter((n) => n.folderId === null);
+  let displayNotes = notes.filter((n) => n.folderId === null);
+
+  // Filter by selected tag
+  if (selectedTagId) {
+    displayNotes = displayNotes.filter((n) => n.tagIds.includes(selectedTagId));
+  }
 
   const handleCreateFolder = (e: React.FormEvent) => {
     e.preventDefault();
@@ -140,12 +151,44 @@ export function Sidebar() {
         </h1>
       </div>
 
+      {/* Tag filter section */}
+      {tags.length > 0 && (
+        <div className="px-3 py-2 border-b border-gray-200 dark:border-gray-700">
+          <div className="flex items-center gap-1 mb-2">
+            <TagIcon size={12} className="text-gray-400" />
+            <span className="text-xs text-gray-500">标签筛选</span>
+            {selectedTagId && (
+              <button
+                onClick={() => setSelectedTagId(null)}
+                className="ml-auto text-xs text-gray-400 hover:text-primary"
+              >
+                清除
+              </button>
+            )}
+          </div>
+          <div className="flex items-center gap-1 flex-wrap">
+            {tags.map((tag) => (
+              <button
+                key={tag.id}
+                onClick={() => setSelectedTagId(selectedTagId === tag.id ? null : tag.id)}
+                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-xs text-white transition-opacity ${
+                  selectedTagId === tag.id ? 'opacity-100 ring-1 ring-offset-1 ring-gray-400' : 'opacity-60 hover:opacity-100'
+                }`}
+                style={{ backgroundColor: tag.color }}
+              >
+                {tag.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="flex-1 overflow-y-auto p-3">
         {rootFolders.map((folder) => (
           <TreeItem key={folder.id} folder={folder} depth={0} />
         ))}
 
-        {rootNotes.map((note) => (
+        {displayNotes.map((note) => (
           <div
             key={note.id}
             className={`flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer transition-colors ${
