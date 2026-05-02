@@ -2,13 +2,15 @@ import { useState, useEffect, useMemo } from 'react';
 import { useStore } from '../store';
 import type { Folder } from '../types';
 import { FolderIcon, FileTextIcon, XIcon, ChevronDownIcon, ChevronRightIcon, PlusIcon, TagIcon } from 'lucide-react';
+import { ConfirmDialog } from './ConfirmDialog';
 
 interface TreeItemProps {
   folder: Folder;
   depth: number;
+  onConfirmDelete: (title: string, message: string, onConfirm: () => void) => void;
 }
 
-function TreeItem({ folder, depth }: TreeItemProps) {
+function TreeItem({ folder, depth, onConfirmDelete }: TreeItemProps) {
   const { folders, notes, selectedNoteId, selectNote, deleteFolder, deleteNote } = useStore();
   const [expanded, setExpanded] = useState(true);
   const [showInput, setShowInput] = useState(false);
@@ -49,9 +51,11 @@ function TreeItem({ folder, depth }: TreeItemProps) {
           className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-red-100 dark:hover:bg-red-900/30 text-gray-400 hover:text-red-500 transition-all"
           onClick={(e) => {
             e.stopPropagation();
-            if (confirm(`确定删除文件夹 "${folder.name}"？`)) {
-              deleteFolder(folder.id);
-            }
+            onConfirmDelete(
+              '删除文件夹',
+              `确定删除文件夹 "${folder.name}"？`,
+              () => deleteFolder(folder.id)
+            );
           }}
         >
           <XIcon size={14} />
@@ -61,7 +65,7 @@ function TreeItem({ folder, depth }: TreeItemProps) {
       {expanded && (
         <div>
           {childFolders.map((child) => (
-            <TreeItem key={child.id} folder={child} depth={depth + 1} />
+            <TreeItem key={child.id} folder={child} depth={depth + 1} onConfirmDelete={onConfirmDelete} />
           ))}
           {childNotes.map((note) => (
             <div
@@ -80,9 +84,11 @@ function TreeItem({ folder, depth }: TreeItemProps) {
                 className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-red-100 dark:hover:bg-red-900/30 text-gray-400 hover:text-red-500 transition-all"
                 onClick={(e) => {
                   e.stopPropagation();
-                  if (confirm(`确定删除笔记 "${note.title}"？`)) {
-                    deleteNote(note.id);
-                  }
+                  onConfirmDelete(
+                    '删除笔记',
+                    `确定删除笔记 "${note.title}"？`,
+                    () => deleteNote(note.id)
+                  );
                 }}
               >
                 <XIcon size={14} />
@@ -120,6 +126,7 @@ export function Sidebar() {
   const [newFolderName, setNewFolderName] = useState('');
   const [showFolderInput, setShowFolderInput] = useState(false);
   const [selectedTagId, setSelectedTagId] = useState<string | null>(null);
+  const [confirmState, setConfirmState] = useState<{ title: string; message: string; onConfirm: () => void } | null>(null);
 
   // Load tags on mount
   useEffect(() => {
@@ -200,7 +207,7 @@ export function Sidebar() {
 
       <div className="flex-1 overflow-y-auto p-3">
         {rootFolders.map((folder) => (
-          <TreeItem key={folder.id} folder={folder} depth={0} />
+          <TreeItem key={folder.id} folder={folder} depth={0} onConfirmDelete={(title, message, onConfirm) => setConfirmState({ title, message, onConfirm })} />
         ))}
 
         {sortedNotes.map((note) => (
@@ -219,9 +226,11 @@ export function Sidebar() {
               className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-red-100 dark:hover:bg-red-900/30 text-gray-400 hover:text-red-500 transition-all"
               onClick={(e) => {
                 e.stopPropagation();
-                if (confirm(`确定删除笔记 "${note.title}"？`)) {
-                  deleteNote(note.id);
-                }
+                setConfirmState({
+                  title: '删除笔记',
+                  message: `确定删除笔记 "${note.title}"？`,
+                  onConfirm: () => deleteNote(note.id),
+                });
               }}
             >
               <XIcon size={14} />
@@ -277,6 +286,17 @@ export function Sidebar() {
           <PlusIcon size={16} /> 新建笔记
         </button>
       </div>
+
+      <ConfirmDialog
+        isOpen={confirmState !== null}
+        title={confirmState?.title || ''}
+        message={confirmState?.message || ''}
+        onConfirm={() => {
+          confirmState?.onConfirm();
+          setConfirmState(null);
+        }}
+        onCancel={() => setConfirmState(null)}
+      />
     </div>
   );
 }
