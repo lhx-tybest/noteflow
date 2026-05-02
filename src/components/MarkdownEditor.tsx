@@ -64,9 +64,9 @@ export function MarkdownEditor({ content, onChange }: MarkdownEditorProps) {
     if (!view) return;
 
     const currentContent = view.state.doc.toString();
-    // 只有当外部content与当前编辑器内容不同时才更新
-    // 且只在用户没有在编辑器中输入时才更新（通过检查光标位置）
-    if (currentContent !== content && view.state.selection.main.head === 0) {
+    // 如果外部content与当前编辑器内容不同，则更新
+    // 使用简单的字符串比较，CodeMirror会在用户输入时自动更新内部状态
+    if (currentContent !== content) {
       view.dispatch({
         changes: { from: 0, to: currentContent.length, insert: content },
       });
