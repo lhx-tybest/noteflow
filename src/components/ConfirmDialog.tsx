@@ -25,20 +25,37 @@ export function ConfirmDialog({
   const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (isOpen) {
-      dialogRef.current?.focus();
-    }
-  }, [isOpen]);
+    if (!isOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onCancel();
+      }
+    };
+
+    dialogRef.current?.focus();
+    document.addEventListener('keydown', handleKeyDown);
+
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onCancel]);
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={onCancel}>
+    <div
+      className="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
+      onClick={onCancel}
+      aria-hidden="true"
+    >
       <div
         ref={dialogRef}
         className="w-full max-w-sm bg-white dark:bg-gray-800 rounded-2xl shadow-2xl overflow-hidden"
         onClick={e => e.stopPropagation()}
         tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="dialog-title"
+        aria-describedby="dialog-message"
       >
         <div className="p-6">
           <div className={`w-12 h-12 mx-auto mb-4 rounded-full flex items-center justify-center ${variant === 'danger' ? 'bg-red-100' : 'bg-yellow-100'}`}>
@@ -48,8 +65,8 @@ export function ConfirmDialog({
               <AlertTriangleIcon size={24} className="text-yellow-500" />
             )}
           </div>
-          <h3 className="text-lg font-semibold text-center text-gray-800 dark:text-gray-200 mb-2">{title}</h3>
-          <p className="text-sm text-gray-500 text-center">{message}</p>
+          <h3 id="dialog-title" className="text-lg font-semibold text-center text-gray-800 dark:text-gray-200 mb-2">{title}</h3>
+          <p id="dialog-message" className="text-sm text-gray-500 text-center">{message}</p>
         </div>
         <div className="flex border-t border-gray-200 dark:border-gray-700">
           <button
