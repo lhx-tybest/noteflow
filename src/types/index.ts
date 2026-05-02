@@ -36,4 +36,6 @@ export interface Config {
   endpoint: string;
   theme: 'light' | 'dark';
   aiConfig?: AIConfig;
+  sortBy?: 'updatedAt' | 'createdAt' | 'title';
+  sortOrder?: 'asc' | 'desc';
 }

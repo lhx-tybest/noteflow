@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useStore } from '../store';
 import type { Folder } from '../types';
 import { FolderIcon, FileTextIcon, XIcon, ChevronDownIcon, ChevronRightIcon, PlusIcon, TagIcon } from 'lucide-react';
@@ -116,7 +116,7 @@ function TreeItem({ folder, depth }: TreeItemProps) {
 }
 
 export function Sidebar() {
-  const { folders, notes, tags, selectedNoteId, selectNote, createFolder, deleteNote, createNote, loadTags } = useStore();
+  const { folders, notes, tags, selectedNoteId, selectNote, createFolder, deleteNote, createNote, loadTags, sortBy, sortOrder, setSortBy, setSortOrder } = useStore();
   const [newFolderName, setNewFolderName] = useState('');
   const [showFolderInput, setShowFolderInput] = useState(false);
   const [selectedTagId, setSelectedTagId] = useState<string | null>(null);
@@ -133,6 +133,21 @@ export function Sidebar() {
   if (selectedTagId) {
     displayNotes = displayNotes.filter((n) => n.tagIds.includes(selectedTagId));
   }
+
+  // Sort notes
+  const sortedNotes = useMemo(() => {
+    const sorted = [...displayNotes];
+    sorted.sort((a, b) => {
+      let cmp = 0;
+      if (sortBy === 'title') {
+        cmp = a.title.localeCompare(b.title);
+      } else {
+        cmp = a[sortBy] - b[sortBy];
+      }
+      return sortOrder === 'asc' ? cmp : -cmp;
+    });
+    return sorted;
+  }, [displayNotes, sortBy, sortOrder]);
 
   const handleCreateFolder = (e: React.FormEvent) => {
     e.preventDefault();
@@ -188,7 +203,7 @@ export function Sidebar() {
           <TreeItem key={folder.id} folder={folder} depth={0} />
         ))}
 
-        {displayNotes.map((note) => (
+        {sortedNotes.map((note) => (
           <div
             key={note.id}
             className={`flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer transition-colors ${
@@ -216,6 +231,26 @@ export function Sidebar() {
       </div>
 
       <div className="p-3 border-t border-gray-200 dark:border-gray-700 space-y-1">
+        {/* Sort options */}
+        <div className="flex items-center gap-1 px-3 py-1.5">
+          <span className="text-xs text-gray-400">排序:</span>
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as any)}
+            className="text-xs bg-transparent text-gray-500 dark:text-gray-400 border-none focus:outline-none cursor-pointer"
+          >
+            <option value="updatedAt">更新时间</option>
+            <option value="createdAt">创建时间</option>
+            <option value="title">标题</option>
+          </select>
+          <button
+            onClick={() => setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')}
+            className="text-xs text-gray-400 hover:text-primary ml-1"
+            title={sortOrder === 'asc' ? '升序' : '降序'}
+          >
+            {sortOrder === 'asc' ? '↑' : '↓'}
+          </button>
+        </div>
         {showFolderInput ? (
           <form onSubmit={handleCreateFolder}>
             <input

@@ -9,6 +9,8 @@ interface AppState {
   tags: Tag[];
   selectedNoteId: string | null;
   theme: 'light' | 'dark';
+  sortBy: 'updatedAt' | 'createdAt' | 'title';
+  sortOrder: 'asc' | 'desc';
 
   // Actions
   loadData: () => Promise<void>;
@@ -26,6 +28,8 @@ interface AppState {
   deleteTag: (id: string) => Promise<void>;
   addTagToNote: (noteId: string, tagId: string) => Promise<void>;
   removeTagFromNote: (noteId: string, tagId: string) => Promise<void>;
+  setSortBy: (sortBy: 'updatedAt' | 'createdAt' | 'title') => void;
+  setSortOrder: (sortOrder: 'asc' | 'desc') => void;
 }
 
 // Helper to upsert config record (used internally by setTheme/setAIConfig)
@@ -44,6 +48,8 @@ export const useStore = create<AppState>((set, get) => ({
   tags: [],
   selectedNoteId: null,
   theme: 'light',
+  sortBy: 'updatedAt',
+  sortOrder: 'desc',
 
   loadData: async () => {
     const folders = await db.folders.toArray();
@@ -55,6 +61,8 @@ export const useStore = create<AppState>((set, get) => ({
       notes,
       tags,
       theme: config?.theme || 'light',
+      sortBy: config?.sortBy || 'updatedAt',
+      sortOrder: config?.sortOrder || 'desc',
     });
   },
 
@@ -190,5 +198,21 @@ export const useStore = create<AppState>((set, get) => ({
         n.id === noteId ? { ...n, tagIds: newTagIds } : n
       ),
     }));
+  },
+
+  setSortBy: async (sortBy) => {
+    const existing = await db.config.get('main');
+    if (existing) {
+      await db.config.update('main', { sortBy });
+    }
+    set({ sortBy });
+  },
+
+  setSortOrder: async (sortOrder) => {
+    const existing = await db.config.get('main');
+    if (existing) {
+      await db.config.update('main', { sortOrder });
+    }
+    set({ sortOrder });
   },
 }));
